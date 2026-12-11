@@ -26,7 +26,7 @@ from scipy.integrate import trapezoid
 from scipy.sparse.csgraph import minimum_spanning_tree
 import FreeSimpleGUI as sg
 
-EEG_version = "v4.6.0"
+EEG_version = "v4.6.1"
 
 logger = logging.getLogger(__name__)
 
@@ -1803,46 +1803,17 @@ def calculate_avg_peak_frequency(frequencies, psd, freq_range=(4, 13), sg_window
     return peak_frequencies
 
 def integrate_psd_band(frequencies, psd, frequency_mask):
-    """Integrate PSD over a selected frequency range.
+    """Sum PSD density times bin width on a uniformly spaced frequency grid.
 
-    Parameters
-    ----------
-    frequencies : np.ndarray
-        One-dimensional frequency axis in Hz.
-    psd : np.ndarray
-        PSD values with shape frequencies x channels. Values are expected to
-        be power spectral density, for example µV²/Hz or V²/Hz.
-    frequency_mask : np.ndarray
-        Boolean mask selecting the frequencies to integrate.
-
-    Returns
-    -------
-    np.ndarray
-        Integrated power for each channel.
+    Absolute powers are additive across disjoint sets of bins. Relative powers
+    sum to one when those sets partition a reference range with positive power.
     """
-    selected_frequencies = frequencies[frequency_mask]
-    selected_psd = psd[frequency_mask, :]
-
-    if selected_frequencies.size == 0:
+    if not np.any(frequency_mask):
         raise ValueError("No frequency bins available for PSD integration.")
-
-    if selected_frequencies.size == 1:
-        # Trapezoidal integration over a single point would return zero.
-        # Approximate the integral using the frequency-bin width.
-        if frequencies.size < 2:
-            raise ValueError(
-                "At least two PSD frequency bins are required to estimate "
-                "integrated power."
-            )
-
-        frequency_resolution = float(np.median(np.diff(frequencies)))
-        return selected_psd[0, :] * frequency_resolution
-
-    return trapezoid(
-        selected_psd,
-        x=selected_frequencies,
-        axis=0,
-    )
+    if frequencies.size < 2:
+        raise ValueError("At least two PSD frequency bins are required.")
+    df = float(np.median(np.diff(frequencies)))
+    return psd[frequency_mask, :].sum(axis=0) * df
 
 def calculate_power_bands(frequencies, psd, total_power_range=None):
     """Calculate integrated absolute and relative power.
