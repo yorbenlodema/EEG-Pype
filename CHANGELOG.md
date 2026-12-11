@@ -69,3 +69,6 @@ This version added more granular options to save either a combination of or in i
 * The aperiodic module currently requires `specparam==2.0.0rc7`.
 * Legacy EEG-Pype text output without JSON metadata remains supported.
 
+## Version 4.6.1
+
+In the quantitative analysis module, PSD binning was changed back to rectangular binning since the trapezoid binning added very little and resulted in slightly undersampling the PSD bins with the current frequency bin boundaries. This would result in a total relative power of less than 1.
